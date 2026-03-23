@@ -1,0 +1,138 @@
+%% Modern Agentic AI System — Architecture Diagram
+%% Render with Mermaid (https://mermaid.live)
+
+graph TB
+    subgraph UserInterface["User Interface"]
+        CLI["main.py<br/>CLI Entry Point"]
+        DEMO["Demo Mode<br/>(3 predefined tasks)"]
+        INTER["Interactive Mode<br/>(free-form tasks)"]
+    end
+
+    subgraph AgentCore["Agent Core — ReAct Loop"]
+        AGENT["agent.py<br/>AgenticAI Orchestrator"]
+        PLAN["Phase 1: Planning<br/>Decompose task into steps"]
+        REACT["Phase 2: ReAct Loop"]
+        SYNTH["Phase 3: Synthesis<br/>Generate final answer"]
+        EVAL_PHASE["Phase 4: Evaluation<br/>Score & report"]
+    end
+
+    subgraph ReActLoop["ReAct Cycle (Phase 2)"]
+        REASON["reasoning.py<br/>Chain-of-Thought<br/>Decide next action"]
+        ACT["tools.py<br/>Execute selected tool"]
+        OBSERVE["Observe<br/>Record tool output"]
+        REFLECT["reasoning.py<br/>Self-Reflection<br/>Evaluate effectiveness"]
+    end
+
+    subgraph ToolRegistry["Tool Registry"]
+        T1["knowledge_search<br/>RAG semantic retrieval"]
+        T2["file_inspector<br/>Read & inspect files"]
+        T3["code_analyzer<br/>Python AST analysis"]
+        T4["list_directory<br/>Explore project structure"]
+        T5["summarize_text<br/>Heuristic key-point extraction"]
+    end
+
+    subgraph RAGPipeline["RAG Pipeline"]
+        EMB["Embedding Model<br/>all-MiniLM-L6-v2"]
+        VDB["ChromaDB<br/>Vector Store<br/>(from RAG Chatbot)"]
+        SEARCH["Semantic Search<br/>Cosine Similarity"]
+        QUALITY["Retrieval Quality<br/>Assessment"]
+    end
+
+    subgraph EvalFramework["Evaluation Framework"]
+        LLM_JUDGE["LLM-as-Judge<br/>evaluation.py"]
+        METRICS["Execution Metrics<br/>(time, steps, tools)"]
+        REPORT["Human-Readable<br/>Evaluation Report"]
+    end
+
+    subgraph ExternalSources["Knowledge Sources (Read-Only)"]
+        PDFS["PDF Documents"]
+        AUDIO["Audio Transcripts<br/>(Whisper)"]
+        CODE["RAG Chatbot<br/>Source Code"]
+    end
+
+    subgraph Outputs["Outputs"]
+        ANSWER["Final Answer"]
+        EVAL_REPORT["Evaluation Report"]
+        LOG["agent.log"]
+        POST["agent_posts.log<br/>(social post)"]
+    end
+
+    subgraph LLMProvider["LLM Provider"]
+        OPENAI["OpenAI API<br/>gpt-4o-mini"]
+    end
+
+    %% User Interface -> Agent
+    CLI --> DEMO
+    CLI --> INTER
+    DEMO --> AGENT
+    INTER --> AGENT
+
+    %% Agent Core flow
+    AGENT --> PLAN
+    PLAN --> REACT
+    REACT --> SYNTH
+    SYNTH --> EVAL_PHASE
+
+    %% ReAct loop
+    REACT --> REASON
+    REASON --> ACT
+    ACT --> OBSERVE
+    OBSERVE --> REFLECT
+    REFLECT -->|continue| REASON
+    REFLECT -->|done| SYNTH
+
+    %% Tool execution
+    ACT --> T1
+    ACT --> T2
+    ACT --> T3
+    ACT --> T4
+    ACT --> T5
+
+    %% RAG pipeline
+    T1 --> EMB
+    EMB --> SEARCH
+    SEARCH --> VDB
+    VDB --> QUALITY
+
+    %% External sources feed vector DB
+    PDFS -.-> VDB
+    AUDIO -.-> VDB
+    CODE -.-> T2
+    CODE -.-> T3
+
+    %% LLM connections
+    PLAN --> OPENAI
+    REASON --> OPENAI
+    REFLECT --> OPENAI
+    SYNTH --> OPENAI
+    LLM_JUDGE --> OPENAI
+
+    %% Evaluation
+    EVAL_PHASE --> LLM_JUDGE
+    EVAL_PHASE --> METRICS
+    LLM_JUDGE --> REPORT
+    METRICS --> REPORT
+
+    %% Outputs
+    SYNTH --> ANSWER
+    REPORT --> EVAL_REPORT
+    AGENT --> LOG
+    AGENT --> POST
+
+    %% Styling
+    classDef core fill:#4A90D9,stroke:#2C5F8A,color:white
+    classDef tool fill:#7BC67E,stroke:#4A8A4D,color:white
+    classDef rag fill:#F5A623,stroke:#C17D15,color:white
+    classDef eval fill:#BD10E0,stroke:#8A0BA3,color:white
+    classDef ext fill:#9B9B9B,stroke:#6B6B6B,color:white
+    classDef output fill:#D0021B,stroke:#9C0115,color:white
+    classDef llm fill:#F8E71C,stroke:#C4B716,color:black
+
+    class AGENT,PLAN,REACT,SYNTH,EVAL_PHASE core
+    class REASON,REFLECT core
+    class T1,T2,T3,T4,T5,ACT tool
+    class EMB,VDB,SEARCH,QUALITY rag
+    class LLM_JUDGE,METRICS,REPORT eval
+    class PDFS,AUDIO,CODE ext
+    class ANSWER,EVAL_REPORT,LOG,POST output
+    class OPENAI llm
